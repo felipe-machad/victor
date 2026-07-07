@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo · Explorador da API</title>
+<style>
+  :root{
+    --bg:#eef1f4; --panel:#ffffff; --line:#dce1e7; --line-soft:#eaedf1;
+    --text:#1b222b; --muted:#5c6772; --accent:#2b6cb0; --accent-d:#245a94;
+    --side:#171f2a; --side-2:#1e2835; --side-text:#aeb9c6; --side-mut:#6d7a89; --side-active:#26344a;
+    --get:#0f7b3f; --get-bg:#e6f4ec; --post:#1f4f96; --post-bg:#e7eefb;
+    --put:#8a5a12; --put-bg:#fbf1de; --del:#a3271f; --del-bg:#fbe9e7;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;
+    color:var(--text);background:var(--bg);line-height:1.45}
+  a{color:var(--accent);text-decoration:none;cursor:pointer}
+
+  /* Topo */
+  header.top{display:flex;align-items:center;gap:16px;background:var(--panel);
+    border-bottom:1px solid var(--line);padding:0 18px;height:52px}
+  .brand{font-weight:700;font-size:15px}
+  .brand em{color:var(--muted);font-weight:400;font-style:normal}
+  .top .spacer{flex:1}
+  .basebox{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+  .basebox input{width:158px;font-family:var(--mono);font-size:12px;border:1px solid var(--line);
+    border-radius:6px;padding:5px 7px;background:#fff;color:var(--text)}
+  .session{font-size:13px;color:var(--muted)}
+  .session b{color:var(--text)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c2ccd6;margin-right:6px;vertical-align:middle}
+  .dot.on{background:#25a35a}
+
+  /* Botões */
+  button{font-family:inherit;cursor:pointer}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:7px 13px;border-radius:7px;font-size:13px;line-height:1}
+  .btn:hover{background:#f1f4f7}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-d);border-color:var(--accent-d)}
+  .btn.sm{padding:4px 9px;font-size:12px}
+  .btn.link{border:0;background:none;color:var(--accent);padding:3px 5px}
+  .btn.del{border:0;background:none;color:var(--del);padding:3px 5px}
+
+  /* Layout */
+  .wrap{display:flex;min-height:calc(100vh - 52px)}
+  nav.side{width:246px;background:var(--side);color:var(--side-text);padding:10px 0;flex-shrink:0}
+  nav.side .grp{padding:16px 18px 6px;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--side-mut)}
+  nav.side a{display:flex;align-items:center;gap:8px;padding:8px 18px;color:var(--side-text);border-left:3px solid transparent}
+  nav.side a:hover{background:var(--side-2)}
+  nav.side a.active{background:var(--side-active);border-left-color:var(--accent);color:#fff;font-weight:600}
+  nav.side a .lk{margin-left:auto;font-size:10px;color:var(--side-mut);border:1px solid #33414f;border-radius:4px;padding:1px 5px}
+  main{flex:1;padding:22px 26px;max-width:1080px}
+
+  h1.title{font-size:19px;margin:0 0 3px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .lead{color:var(--muted);max-width:680px;margin:0 0 20px}
+
+  /* Cartões */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:20px;box-shadow:0 1px 2px rgba(20,30,40,.04)}
+  .card > .hd{padding:11px 15px;border-bottom:1px solid var(--line-soft);font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px}
+  .card > .hd .spacer{flex:1}
+  .card > .bd{padding:15px}
+
+  /* Endpoints (documentação visual) */
+  .ep-row{display:flex;align-items:center;gap:12px;padding:9px 15px;border-bottom:1px solid var(--line-soft)}
+  .ep-row:last-child{border-bottom:0}
+  .ep-row .path{font-family:var(--mono);font-size:13px}
+  .ep-row .desc{color:var(--muted);font-size:12px;margin-left:auto;text-align:right}
+  .verb{display:inline-block;min-width:58px;text-align:center;font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 7px;border-radius:5px;letter-spacing:.4px}
+  .v-get{color:var(--get);background:var(--get-bg)} .v-post{color:var(--post);background:var(--post-bg)}
+  .v-put{color:var(--put);background:var(--put-bg)} .v-delete{color:var(--del);background:var(--del-bg)}
+
+  /* Formulário */
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px 18px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1 / -1}
+  .field label{font-size:12px;color:var(--muted)}
+  .field label .req{color:var(--del)}
+  .field input,.field select,.field textarea{border:1px solid var(--line);border-radius:7px;padding:8px 9px;
+    font-size:13px;font-family:inherit;background:#fff;color:var(--text);width:100%}
+  .field textarea{resize:vertical;min-height:60px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #cfe0f3;border-color:var(--accent)}
+  .form-actions{display:flex;gap:9px;margin-top:15px;align-items:center}
+
+  /* Tabela */
+  .tbl-wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+  th{background:#f3f5f8;font-weight:600;color:#3a434e}
+  td.num,th.num{font-family:var(--mono)}
+  tbody tr:hover{background:#f7f9fb}
+  td .acts{display:flex;gap:8px}
+  .empty{padding:24px 15px;color:var(--muted);text-align:center}
+  .notice{padding:15px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);background:#fafbfc}
+
+  /* Overview */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:13px}
+  .rescard{border:1px solid var(--line);border-radius:9px;padding:14px;background:#fff;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+  .rescard:hover{border-color:var(--accent);box-shadow:0 3px 10px rgba(20,30,40,.07)}
+  .rescard h3{margin:0 0 5px;font-size:14px}
+  .rescard .meta{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px}
+  .tag{font-size:11px;border-radius:5px;padding:1px 7px;border:1px solid var(--line)}
+  .tag.pub{color:var(--get);border-color:#bfe3cd;background:var(--get-bg)}
+  .tag.prot{color:var(--put);border-color:#e8d3a6;background:var(--put-bg)}
+
+  /* Auth em duas colunas */
+  .auth-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.auth-2{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}
+
+  /* Toast + resposta */
+  .toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:9px;z-index:60}
+  .toast{background:#232c37;color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;max-width:340px;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+  .toast.ok{background:#1f7a3d}.toast.err{background:#9f2a22}
+  details.resp{margin-top:2px}
+  details.resp summary{cursor:pointer;color:var(--muted);font-size:12px;padding:6px 0}
+  details.resp pre{background:#0f1620;color:#d6e2ee;border-radius:8px;padding:12px;font-family:var(--mono);
+    font-size:12px;overflow:auto;max-height:300px;margin:6px 0 0}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">Catálogo <em>· explorador da API</em></div>
+  <div class="spacer"></div>
+  <div class="basebox">base <input id="apiBase" spellcheck="false" title="Endereço base da API"></div>
+  <span class="session" id="session"></span>
+</header>
+
+<div class="wrap">
+  <nav class="side" id="side"></nav>
+  <main id="main"></main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ===== Recursos da API =====
+const RES = {
+  autores:{ label:'Autores', ep:'autores', auth:false, fields:[
+    {n:'nome', l:'Nome', t:'text', req:true},
+    {n:'nacionalidade', l:'Nacionalidade', t:'text'} ]},
+  generos:{ label:'Gêneros', ep:'generos', auth:false, fields:[
+    {n:'nome', l:'Nome', t:'text', req:true} ]},
+  streamings:{ label:'Streamings', ep:'streamings', auth:false, fields:[
+    {n:'nome', l:'Nome', t:'text', req:true},
+    {n:'descricao', l:'Descrição', t:'textarea'} ]},
+  livros:{ label:'Livros', ep:'livros', auth:false, fields:[
+    {n:'titulo', l:'Título', t:'text', req:true},
+    {n:'autor_id', l:'Autor', t:'ref', ref:'autores', req:true},
+    {n:'ano_publicacao', l:'Ano de publicação', t:'number'},
+    {n:'genero', l:'Gênero', t:'text'},
+    {n:'numero_paginas', l:'Nº de páginas', t:'number'} ]},
+  filmes:{ label:'Filmes', ep:'filmes', auth:false, fields:[
+    {n:'titulo', l:'Título', t:'text', req:true},
+    {n:'genero_id', l:'Gênero', t:'ref', ref:'generos', req:true},
+    {n:'sinopse', l:'Sinopse', t:'textarea'},
+    {n:'elenco', l:'Elenco', t:'textarea'} ]},
+  series:{ label:'Séries', ep:'series', auth:false, fields:[
+    {n:'titulo', l:'Título', t:'text', req:true},
+    {n:'streaming_id', l:'Streaming', t:'ref', ref:'streamings', req:true},
+    {n:'numero_temporadas', l:'Nº de temporadas', t:'number', min:1},
+    {n:'genero', l:'Gênero', t:'text'},
+    {n:'sinopse', l:'Sinopse', t:'textarea'} ]},
+  leituras:{ label:'Leituras', ep:'leituras', auth:true, fields:[
+    {n:'livro_id', l:'Livro', t:'ref', ref:'livros', req:true},
+    {n:'status', l:'Status', t:'select', opts:['A_LER','LENDO','CONCLUIDO'], req:true},
+    {n:'nota', l:'Nota (1 a 5)', t:'number', min:1, max:5} ]},
+  'avaliacoes-filmes':{ label:'Avaliações de filmes', ep:'avaliacoes-filmes', auth:true, fields:[
+    {n:'filme_id', l:'Filme', t:'ref', ref:'filmes', req:true},
+    {n:'status', l:'Status', t:'select', opts:['A_VER','CONCLUIDO'], req:true},
+    {n:'nota', l:'Nota (1 a 5)', t:'number', min:1, max:5} ]},
+  'registro-temporadas':{ label:'Registro de temporadas', ep:'registro-temporadas', auth:true, fields:[
+    {n:'serie_id', l:'Série', t:'ref', ref:'series', req:true},
+    {n:'numero_temporada', l:'Nº da temporada', t:'number', min:1, req:true},
+    {n:'status', l:'Status', t:'select', opts:['A_VER','ASSISTINDO','CONCLUIDO'], req:true} ]},
+};
+const GROUPS = [
+  {t:'Cadastros', keys:['autores','generos','streamings']},
+  {t:'Obras', keys:['livros','filmes','series']},
+  {t:'Meus registros', keys:['leituras','avaliacoes-filmes','registro-temporadas']},
+];
+
+const state = {
+  apiBase: localStorage.getItem('apiBase') || '/api',
+  token: localStorage.getItem('token') || '',
+  user: JSON.parse(localStorage.getItem('user') || 'null'),
+  view: 'overview',
+  editingId: null,
+  refCache: {},
+  lastResp: null,
+};
+
+// ===== Comunicação =====
+function joinURL(base, path){ return base.replace(/\/+$/,'') + path; }
+async function api(method, path, opts){
+  opts = opts || {};
+  const headers = {};
+  let body;
+  if(opts.body !== undefined){ headers['Content-Type']='application/json'; body=JSON.stringify(opts.body); }
+  if(opts.auth && state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  let res, data = null;
+  try{ res = await fetch(joinURL(state.apiBase, path), {method, headers, body}); }
+  catch(e){ return {ok:false, status:0, data:{erro:'Sem conexão com a API ('+e.message+')'}}; }
+  if(res.status !== 204){ try{ data = await res.json(); }catch(_){ data = null; } }
+  const out = {ok:res.ok, status:res.status, data};
+  state.lastResp = out; renderResp();
+  return out;
+}
+
+// ===== Sessão =====
+function saveSession(token, user){
+  state.token=token; state.user=user;
+  localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify(user||null));
+  renderSession();
+}
+function logout(){
+  state.token=''; state.user=null;
+  localStorage.removeItem('token'); localStorage.removeItem('user');
+  renderSession(); go(state.view);
+}
+async function doLogin(){
+  const email=val('lg_email'), senha=val('lg_senha');
+  if(!email||!senha) return toast('Informe e-mail e senha.','err');
+  const r=await api('POST','/auth/login',{body:{email,senha}});
+  if(r.ok && r.data && r.data.token){
+    saveSession(r.data.token, r.data.usuario);
+    toast('Conectado como '+(r.data.usuario? r.data.usuario.nome_completo : email)+'.','ok');
+    go('overview');
+  }else toast(errMsg(r,'Não foi possível entrar.'),'err');
+}
+async function doRegister(){
+  const nome_completo=val('rg_nome'), email=val('rg_email'), senha=val('rg_senha');
+  if(!nome_completo||!email||!senha) return toast('Preencha todos os campos.','err');
+  const r=await api('POST','/auth/registrar',{body:{nome_completo,email,senha}});
+  if(r.ok){ toast('Conta criada. Entrando...','ok'); setVal('lg_email',email); setVal('lg_senha',senha); await doLogin(); }
+  else toast(errMsg(r,'Não foi possível criar a conta.'),'err');
+}
+
+// ===== Navegação =====
+function go(view){ state.view=view; state.editingId=null; renderSide(); renderMain(); window.scrollTo(0,0); }
+function renderSide(){
+  let h = '<div class="grp">Início</div>';
+  h += navLink('overview','Visão geral');
+  h += navLink('auth', state.token ? 'Minha sessão' : 'Entrar / Registrar');
+  for(const g of GROUPS){
+    h += '<div class="grp">'+g.t+'</div>';
+    for(const k of g.keys){
+      const lk = RES[k].auth ? '<span class="lk">token</span>' : '';
+      h += navLink(k, RES[k].label, lk);
+    }
+  }
+  document.getElementById('side').innerHTML = h;
+}
+function navLink(view, label, extra){
+  const a = view===state.view ? ' active' : '';
+  return '<a class="'+a.trim()+'" onclick="go(\''+view+'\')">'+label+(extra||'')+'</a>';
+}
+function renderSession(){
+  const el=document.getElementById('session');
+  if(state.token){
+    const nome = state.user ? state.user.nome_completo : 'autenticado';
+    el.innerHTML='<span class="dot on"></span>Sessão: <b>'+escapeHtml(nome)+'</b> · <a onclick="logout()">sair</a>';
+  }else{
+    el.innerHTML='<span class="dot"></span>não autenticado · <a onclick="go(\'auth\')">entrar</a>';
+  }
+  renderSide();
+}
+
+// ===== Referências (dropdowns) =====
+async function loadRef(refKey){
+  if(state.refCache[refKey]) return state.refCache[refKey];
+  const r=await api('GET','/'+RES[refKey].ep,{auth:RES[refKey].auth});
+  const list=Array.isArray(r.data)?r.data:[];
+  state.refCache[refKey]=list; return list;
+}
+function refLabel(row){ return row.NOME || row.TITULO || row.DESCRICAO || ('#'+row.ID); }
+
+// ===== Render principal =====
+function renderMain(){
+  if(state.view==='overview') return renderOverview();
+  if(state.view==='auth') return renderAuth();
+  return renderResource();
+}
+
+function renderOverview(){
+  const base=state.apiBase.replace(/\/+$/,'');
+  let h='';
+  h+='<h1 class="title">Explorador da API</h1>';
+  h+='<p class="lead">Interface para navegar e testar a API de catálogo de filmes, séries e livros. '
+   +'Selecione um recurso para ver seus endpoints e criar, listar, editar ou remover registros. '
+   +'Os recursos marcados com <span class="tag prot">token</span> exigem login.</p>';
+  h+='<div class="card"><div class="bd" style="display:flex;gap:26px;flex-wrap:wrap;font-size:13px">'
+   +'<div><div style="color:var(--muted);font-size:12px">Base da API</div><code style="font-family:var(--mono)">'+escapeHtml(base)+'</code></div>'
+   +'<div><div style="color:var(--muted);font-size:12px">Autenticação</div>'
+   +(state.token?'<b>conectado</b> como '+escapeHtml(state.user?state.user.nome_completo:'—'):'<a onclick="go(\'auth\')">entrar / registrar</a>')+'</div>'
+   +'</div></div>';
+  for(const g of GROUPS){
+    h+='<div class="card"><div class="hd">'+g.t+'</div><div class="bd"><div class="grid">';
+    for(const k of g.keys){
+      const r=RES[k];
+      const tag=r.auth?'<span class="tag prot">token</span>':'<span class="tag pub">público</span>';
+      h+='<div class="rescard" onclick="go(\''+k+'\')"><h3>'+r.label+'</h3>'
+        +'<div class="meta">'+tag+'<span>5 endpoints</span></div></div>';
+    }
+    h+='</div></div></div>';
+  }
+  document.getElementById('main').innerHTML=h;
+}
+
+function renderAuth(){
+  const base=state.apiBase.replace(/\/+$/,'');
+  let h='<h1 class="title">Autenticação</h1>';
+  h+='<div class="sub">Crie uma conta e entre para receber um token JWT. O token é enviado como <code>Authorization: Bearer &lt;token&gt;</code> nos recursos protegidos.</div>';
+
+  if(state.token){
+    h+='<div class="card"><div class="hd">Sessão ativa</div><div class="bd">'
+      +'Conectado como <b>'+escapeHtml(state.user?state.user.nome_completo:'—')+'</b>'
+      +(state.user&&state.user.email?' ('+escapeHtml(state.user.email)+')':'')
+      +'.<div class="form-actions"><button class="btn" onclick="logout()">Encerrar sessão</button></div>'
+      +'<details class="resp"><summary>Token atual</summary><pre>'+escapeHtml(state.token)+'</pre></details>'
+      +'</div></div>';
+    document.getElementById('main').innerHTML=h; renderResp(); return;
+  }
+
+  h+='<div class="card"><div class="hd">Endpoints</div>'
+    + epRow('POST', base+'/auth/registrar','Cria um usuário')
+    + epRow('POST', base+'/auth/login','Autentica e devolve o token')
+    + '</div>';
+
+  h+='<div class="auth-2">';
+  h+='<div class="card"><div class="hd">Entrar</div><div class="bd">'
+    +'<div class="field"><label>E-mail</label><input id="lg_email" type="email"></div>'
+    +'<div class="field" style="margin-top:11px"><label>Senha</label><input id="lg_senha" type="password"></div>'
+    +'<div class="form-actions"><button class="btn primary" onclick="doLogin()">Entrar</button></div></div></div>';
+  h+='<div class="card"><div class="hd">Criar conta</div><div class="bd">'
+    +'<div class="field"><label>Nome completo</label><input id="rg_nome"></div>'
+    +'<div class="field" style="margin-top:11px"><label>E-mail</label><input id="rg_email" type="email"></div>'
+    +'<div class="field" style="margin-top:11px"><label>Senha</label><input id="rg_senha" type="password"></div>'
+    +'<div class="form-actions"><button class="btn primary" onclick="doRegister()">Criar conta e entrar</button></div></div></div>';
+  h+='</div>';
+
+  h+='<details class="resp"><summary>Última resposta da API</summary><pre id="respPre">—</pre></details>';
+  document.getElementById('main').innerHTML=h; renderResp();
+}
+
+function epRow(verb, path, desc){
+  return '<div class="ep-row"><span class="verb v-'+verb.toLowerCase()+'">'+verb+'</span>'
+    +'<span class="path">'+escapeHtml(path)+'</span><span class="desc">'+escapeHtml(desc)+'</span></div>';
+}
+
+function renderResource(){
+  const r=RES[state.view];
+  const base=state.apiBase.replace(/\/+$/,'');
+  const p=base+'/'+r.ep;
+  let h='';
+  h+='<h1 class="title">'+r.label+'</h1>';
+  h+='<div class="sub">'+(r.auth?'Requer token (Bearer).':'Acesso público.')+' Recurso <code>/'+r.ep+'</code></div>';
+
+  if(r.auth && !state.token){
+    h+='<div class="card"><div class="hd">Endpoints</div>'+epsFor(r,p)+'</div>';
+    h+='<div class="notice">Este recurso exige autenticação. <a onclick="go(\'auth\')">Entre na sua conta</a> para listar e cadastrar registros.</div>';
+    document.getElementById('main').innerHTML=h; return;
+  }
+
+  h+='<div class="card"><div class="hd">Endpoints</div>'+epsFor(r,p)+'</div>';
+
+  h+='<div class="card"><div class="hd" id="formTitle">Novo registro</div><div class="bd">'
+    +'<div class="form-grid" id="formGrid"></div>'
+    +'<div class="form-actions">'
+    +'<button class="btn primary" id="btnSave" onclick="submitForm()">Salvar</button>'
+    +'<button class="btn" id="btnCancel" onclick="resetForm()" style="display:none">Cancelar edição</button>'
+    +'</div></div></div>';
+
+  h+='<div class="card"><div class="hd">Registros<span class="spacer"></span>'
+    +'<button class="btn sm" onclick="loadList()">Recarregar</button></div>'
+    +'<div class="bd" id="listBox"><div class="empty">Carregando...</div></div></div>';
+
+  h+='<details class="resp"><summary>Última resposta da API</summary><pre id="respPre">—</pre></details>';
+
+  document.getElementById('main').innerHTML=h;
+  renderForm(); renderResp(); loadList();
+}
+
+function epsFor(r,p){
+  return epRow('GET',p,'Lista todos')
+    + epRow('GET',p+'/{id}','Busca por id')
+    + epRow('POST',p,'Cria um registro')
+    + epRow('PUT',p+'/{id}','Atualiza um registro')
+    + epRow('DELETE',p+'/{id}','Remove um registro');
+}
+
+async function renderForm(){
+  const r=RES[state.view];
+  let h='';
+  for(const f of r.fields){
+    const full=(f.t==='textarea')?' full':'';
+    const req=f.req?' <span class="req">*</span>':'';
+    const id='f_'+f.n;
+    h+='<div class="field'+full+'"><label>'+f.l+req+'</label>';
+    if(f.t==='textarea') h+='<textarea id="'+id+'"></textarea>';
+    else if(f.t==='select') h+='<select id="'+id+'"><option value="">—</option>'+f.opts.map(o=>'<option value="'+o+'">'+o+'</option>').join('')+'</select>';
+    else if(f.t==='ref') h+='<select id="'+id+'"><option value="">carregando...</option></select>';
+    else{
+      const attr=(f.t==='number'?' type="number"':' type="text"')+(f.min!=null?' min="'+f.min+'"':'')+(f.max!=null?' max="'+f.max+'"':'');
+      h+='<input id="'+id+'"'+attr+'>';
+    }
+    h+='</div>';
+  }
+  document.getElementById('formGrid').innerHTML=h;
+  for(const f of r.fields){
+    if(f.t==='ref'){
+      const sel=document.getElementById('f_'+f.n);
+      const list=await loadRef(f.ref);
+      sel.innerHTML='<option value="">—</option>'+list.map(row=>'<option value="'+row.ID+'">'+escapeHtml(refLabel(row))+' (#'+row.ID+')</option>').join('');
+    }
+  }
+}
+
+async function loadList(){
+  const r=RES[state.view];
+  const box=document.getElementById('listBox');
+  const res=await api('GET','/'+r.ep,{auth:r.auth});
+  if(!res.ok){ box.innerHTML='<div class="empty">'+escapeHtml(errMsg(res,'Falha ao listar.'))+'</div>'; return; }
+  const rows=Array.isArray(res.data)?res.data:[];
+  if(rows.length===0){ box.innerHTML='<div class="empty">Nenhum registro cadastrado ainda.</div>'; return; }
+  const cols=Object.keys(rows[0]);
+  let h='<div class="tbl-wrap"><table><thead><tr>';
+  for(const c of cols) h+='<th>'+c+'</th>';
+  h+='<th>Ações</th></tr></thead><tbody>';
+  state.lastRows=rows;
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i];
+    h+='<tr>';
+    for(const c of cols){
+      const v=row[c]; const isNum=typeof v==='number';
+      h+='<td class="'+(isNum?'num':'')+'">'+(v==null?'<span style="color:#a2abb5">—</span>':escapeHtml(String(v)))+'</td>';
+    }
+    h+='<td><div class="acts">'
+      +'<button class="btn link sm" onclick="editRow('+i+')">Editar</button>'
+      +'<button class="btn del sm" onclick="delRow('+row.ID+')">Excluir</button>'
+      +'</div></td></tr>';
+  }
+  h+='</tbody></table></div>';
+  box.innerHTML=h;
+}
+
+function collectForm(){
+  const r=RES[state.view]; const body={};
+  for(const f of r.fields){
+    let v=val('f_'+f.n);
+    if(v===''||v==null){ if(f.req){ toast('Campo obrigatório: '+f.l,'err'); return null; } continue; }
+    if(f.t==='number'||f.t==='ref') v=Number(v);
+    body[f.n]=v;
+  }
+  return body;
+}
+async function submitForm(){
+  const r=RES[state.view]; const body=collectForm(); if(body===null) return;
+  const res = state.editingId!=null
+    ? await api('PUT','/'+r.ep+'/'+state.editingId,{body,auth:r.auth})
+    : await api('POST','/'+r.ep,{body,auth:r.auth});
+  if(res.ok){
+    toast(state.editingId!=null?'Registro atualizado.':'Registro criado.','ok');
+    state.refCache[state.view]=null; resetForm(); loadList();
+  }else toast(errMsg(res,'Não foi possível salvar.'),'err');
+}
+function editRow(i){
+  const r=RES[state.view]; const row=state.lastRows[i]; state.editingId=row.ID;
+  document.getElementById('formTitle').textContent='Editando registro #'+row.ID;
+  document.getElementById('btnCancel').style.display='';
+  document.getElementById('btnSave').textContent='Salvar alterações';
+  for(const f of r.fields){ const el=document.getElementById('f_'+f.n); if(!el) continue; const v=row[f.n.toUpperCase()]; el.value=(v==null)?'':v; }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetForm(){
+  state.editingId=null;
+  const t=document.getElementById('formTitle'); if(t) t.textContent='Novo registro';
+  const c=document.getElementById('btnCancel'); if(c) c.style.display='none';
+  const s=document.getElementById('btnSave'); if(s) s.textContent='Salvar';
+  renderForm();
+}
+async function delRow(id){
+  const r=RES[state.view];
+  if(!confirm('Excluir o registro #'+id+'? Esta ação não pode ser desfeita.')) return;
+  const res=await api('DELETE','/'+r.ep+'/'+id,{auth:r.auth});
+  if(res.ok||res.status===204){ toast('Registro excluído.','ok'); state.refCache[state.view]=null; loadList(); }
+  else toast(errMsg(res,'Não foi possível excluir.'),'err');
+}
+
+// ===== Utilidades =====
+function renderResp(){
+  const pre=document.getElementById('respPre'); if(!pre) return;
+  if(!state.lastResp){ pre.textContent='—'; return; }
+  pre.textContent='HTTP '+state.lastResp.status+'\n'+JSON.stringify(state.lastResp.data,null,2);
+}
+function val(id){ const e=document.getElementById(id); return e?e.value.trim():''; }
+function setVal(id,v){ const e=document.getElementById(id); if(e) e.value=v; }
+function errMsg(res,fb){ return (res.data&&res.data.erro)?res.data.erro:(fb+' (HTTP '+res.status+')'); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg,kind){
+  const box=document.getElementById('toasts'); const t=document.createElement('div');
+  t.className='toast '+(kind||''); t.textContent=msg; box.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); },3200);
+}
+
+// ===== Início =====
+document.getElementById('apiBase').value=state.apiBase;
+document.getElementById('apiBase').addEventListener('change',e=>{
+  state.apiBase=e.target.value.trim()||'/api';
+  localStorage.setItem('apiBase',state.apiBase); state.refCache={}; renderMain();
+});
+renderSession();
+go('overview');
+</script>
+</body>
+</html>
